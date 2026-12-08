@@ -8,9 +8,11 @@ ENV ODOO_RC=/etc/odoo/odoo.conf \
 
 RUN set -eux; \
     apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
         curl \
         fonts-dejavu-core \
         fonts-noto-cjk \
+        gcc \
         gnupg2 \
         libffi-dev \
         libldap2-dev \
@@ -40,6 +42,9 @@ RUN set -eux; \
         | tar xz --strip-components=1 -C /opt/odoo; \
     pip install --no-cache-dir -r /opt/odoo/requirements.txt; \
     pip install --no-cache-dir psycopg2-binary watchdog
+
+RUN apt-get purge -y --auto-remove build-essential gcc && \
+    rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /etc/odoo /mnt/extra-addons ${ODOO_DATA_DIR}/filestore && \
     chown -R odoo:odoo /etc/odoo /mnt/extra-addons ${ODOO_DATA_DIR}
