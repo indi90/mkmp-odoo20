@@ -49,13 +49,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: odoo
-          POSTGRES_PASSWORD: odoo
+          POSTGRES_USER: ci_odoo
+          POSTGRES_PASSWORD: ci_${{ github.run_id }}
           POSTGRES_DB: odoo_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U odoo"
+          --health-cmd "pg_isready -U ci_odoo"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -95,8 +95,8 @@ jobs:
           /tmp/odoo/odoo-bin \
             --db_host=localhost \
             --db_port=5432 \
-            --db_user=odoo \
-            --db_password=odoo \
+            --db_user=ci_odoo \
+            --db_password="$CI_TEST_DB_PASSWORD" \
             --database=odoo_test \
             --addons-path=/tmp/odoo/addons,custom-addons \
             --init="${ADDONS}" \
@@ -106,6 +106,7 @@ jobs:
             --no-http
         env:
           ODOO_RC: /dev/null
+          CI_TEST_DB_PASSWORD: ci_${{ github.run_id }}
 
       - name: Upload test log
         if: failure()

@@ -1,24 +1,41 @@
 #!/bin/bash
 set -e
 
-if [ -n "$DB_USER" ]; then
-    sed -i "s/^db_user = .*/db_user = $DB_USER/" "$ODOO_RC"
-fi
+python3 - <<'PYEOF'
+import configparser
+import os
+import sys
 
-if [ -n "$DB_PASSWORD" ]; then
-    sed -i "s/^db_password = .*/db_password = $DB_PASSWORD/" "$ODOO_RC"
-fi
+rc_path = os.environ.get("ODOO_RC", "/etc/odoo/odoo.conf")
 
-if [ -n "$DB_HOST" ]; then
-    sed -i "s/^db_host = .*/db_host = $DB_HOST/" "$ODOO_RC"
-fi
+config = configparser.RawConfigParser()
+config.read(rc_path)
 
-if [ -n "$DB_NAME" ]; then
-    sed -i "s/^db_name = .*/db_name = $DB_NAME/" "$ODOO_RC"
-fi
+if not config.has_section("options"):
+    print("FATAL: [options] section missing in " + rc_path, file=sys.stderr)
+    sys.exit(1)
 
-if [ -n "$ADMIN_PASSWORD" ]; then
-    sed -i "s/^admin_passwd = .*/admin_passwd = $ADMIN_PASSWORD/" "$ODOO_RC"
-fi
+env_map = {
+    "DB_USER": "db_user",
+    "DB_PASSWORD": "db_password",
+    "DB_HOST": "db_host",
+    "DB_NAME": "db_name",
+    "ADMIN_PASSWORD": "admin_passwd",
+}
+
+required = ["DB_USER", "DB_PASSWORD"]
+missing = [k for k in required if not os.environ.get(k)]
+if missing:
+    print("FATAL: required env vars missing: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+
+for env_key, conf_key in env_map.items():
+    val = os.environ.get(env_key)
+    if val is not None:
+        config.set("options", conf_key, val)
+
+with open(rc_path, "w") as f:
+    config.write(f)
+PYEOF
 
 exec "$@"
