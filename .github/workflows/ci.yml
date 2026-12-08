@@ -8,7 +8,6 @@ on:
 
 env:
   PYTHON_VERSION: "3.12"
-  POSTGRES_VERSION: "16"
   ODOO_VERSION: "20.0"
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 
@@ -48,7 +47,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:${{ env.POSTGRES_VERSION }}
+        image: postgres:16
         env:
           POSTGRES_USER: odoo
           POSTGRES_PASSWORD: odoo
